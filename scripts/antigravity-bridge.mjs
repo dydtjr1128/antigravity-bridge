@@ -14,19 +14,25 @@ const BOOLEAN_OPTIONS = new Set(["json", "dry-run", "deep", "sandbox", "help"]);
 const VALUE_OPTIONS = new Set(["cwd", "output-dir", "print-timeout", "language", "scope", "model"]);
 const SETUP_OPTIONS = new Set(["cwd", "print-timeout", "model", "deep", "sandbox", "json", "help"]);
 export const DEFAULT_REVIEW_SCOPE = "all current uncommitted changes in this repository, including staged, unstaged, and untracked files";
+const HYDROGEN_MEDIUM = "gemini-4-hydrogen-medium";
+const HYDROGEN_HIGH = "gemini-4-hydrogen-high";
+const NEON_XHIGH = "gemini-4-neon-xhigh";
+const CARBON_HIGH = "gemini-4-carbon-high";
+const SONNET_MEDIUM = "claude-sonnet-5-5-medium";
+const OPUS_MEDIUM = "claude-opus-5-5-medium";
 const DEFAULT_MODELS = {
-  setup: "Gemini 3.8 Flash (Medium)",
-  review: "Gemini 3.8 Flash (Medium)",
-  "adversarial-review": "Gemini 3.8 Flash (High)",
-  rescue: "Gemini 3.8 Flash (Medium)",
-  deep: "Gemini 3.1 Pro (High)"
+  setup: HYDROGEN_MEDIUM,
+  review: HYDROGEN_MEDIUM,
+  "adversarial-review": HYDROGEN_HIGH,
+  rescue: HYDROGEN_MEDIUM,
+  deep: NEON_XHIGH
 };
 
 function usage() {
   console.log([
     "Usage:",
-    "  node scripts/antigravity-bridge.mjs setup [--json]",
-    "  node scripts/antigravity-bridge.mjs review [--model <model>] [--language <lang>] [--scope <text>] [focus ...]",
+    "  node scripts/antigravity-bridge.mjs setup [--model <model>|--deep] [--json]",
+    "  node scripts/antigravity-bridge.mjs review [--model <model>|--deep] [--language <lang>] [--scope <text>] [focus ...]",
     "  node scripts/antigravity-bridge.mjs adversarial-review [--model <model>|--deep] [--language <lang>] [--scope <text>] [focus ...]",
     "  node scripts/antigravity-bridge.mjs rescue [--model <model>|--deep] [--language <lang>] [--scope <text>] [request ...]",
     "",
@@ -37,7 +43,7 @@ function usage() {
     "  --sandbox               Pass agy --sandbox.",
     "  --dry-run               Print the generated prompt without calling agy.",
     "  --json                  Print machine-readable wrapper output.",
-    "  --deep                  Prefer Gemini 3.1 Pro (High) only when explicitly requested."
+    `  --deep                  Use ${DEFAULT_MODELS.deep} only when explicitly requested.`
   ].join("\n"));
 }
 
@@ -118,35 +124,53 @@ export function normalizeModel(model, command, deep) {
     ["gemini-3-5-flash-medium", "Gemini 3.5 Flash (Medium)"],
     ["gemini-3-5-flash-high", "Gemini 3.5 Flash (High)"],
     ["gemini-3-5-flash-low", "Gemini 3.5 Flash (Low)"],
-    ["flash", DEFAULT_MODELS.review],
-    ["flash-medium", DEFAULT_MODELS.review],
-    ["gemini-flash", DEFAULT_MODELS.review],
-    ["gemini-flash-medium", DEFAULT_MODELS.review],
-    ["gemini-3-8-flash-medium", DEFAULT_MODELS.review],
-    ["flash-high", "Gemini 3.8 Flash (High)"],
-    ["gemini-flash-high", "Gemini 3.8 Flash (High)"],
+    ["gemini-3-8-flash-medium", "Gemini 3.8 Flash (Medium)"],
     ["gemini-3-8-flash-high", "Gemini 3.8 Flash (High)"],
-    ["flash-low", "Gemini 3.8 Flash (Low)"],
-    ["gemini-flash-low", "Gemini 3.8 Flash (Low)"],
     ["gemini-3-8-flash-low", "Gemini 3.8 Flash (Low)"],
-    ["pro", "Gemini 3.1 Pro (High)"],
-    ["pro-high", "Gemini 3.1 Pro (High)"],
-    ["gemini-pro", "Gemini 3.1 Pro (High)"],
-    ["gemini-pro-high", "Gemini 3.1 Pro (High)"],
     ["gemini-3-1-pro-high", "Gemini 3.1 Pro (High)"],
-    ["pro-low", "Gemini 3.1 Pro (Low)"],
-    ["gemini-pro-low", "Gemini 3.1 Pro (Low)"],
     ["gemini-3-1-pro-low", "Gemini 3.1 Pro (Low)"],
-    ["sonnet", "Claude Sonnet 4.6 (Thinking)"],
-    ["sonnet-thinking", "Claude Sonnet 4.6 (Thinking)"],
-    ["claude-sonnet", "Claude Sonnet 4.6 (Thinking)"],
-    ["claude-sonnet-thinking", "Claude Sonnet 4.6 (Thinking)"],
+    ["flash", HYDROGEN_MEDIUM],
+    ["flash-medium", HYDROGEN_MEDIUM],
+    ["gemini-flash", HYDROGEN_MEDIUM],
+    ["gemini-flash-medium", HYDROGEN_MEDIUM],
+    ["flash-high", HYDROGEN_HIGH],
+    ["gemini-flash-high", HYDROGEN_HIGH],
+    ["flash-low", "gemini-4-hydrogen-low"],
+    ["gemini-flash-low", "gemini-4-hydrogen-low"],
+    ["pro", CARBON_HIGH],
+    ["pro-high", CARBON_HIGH],
+    ["gemini-pro", CARBON_HIGH],
+    ["gemini-pro-high", CARBON_HIGH],
+    ["pro-low", "gemini-4-carbon-low"],
+    ["gemini-pro-low", "gemini-4-carbon-low"],
+    ["hydrogen", HYDROGEN_MEDIUM],
+    ["hydrogen-low", "gemini-4-hydrogen-low"],
+    ["hydrogen-medium", HYDROGEN_MEDIUM],
+    ["hydrogen-high", HYDROGEN_HIGH],
+    ["hydrogen-xhigh", "gemini-4-hydrogen-xhigh"],
+    ["neon", "gemini-4-neon-medium"],
+    ["neon-low", "gemini-4-neon-low"],
+    ["neon-medium", "gemini-4-neon-medium"],
+    ["neon-high", "gemini-4-neon-high"],
+    ["neon-xhigh", NEON_XHIGH],
+    ["carbon", "gemini-4-carbon-medium"],
+    ["carbon-low", "gemini-4-carbon-low"],
+    ["carbon-medium", "gemini-4-carbon-medium"],
+    ["carbon-high", CARBON_HIGH],
+    ["sonnet", SONNET_MEDIUM],
+    ["sonnet-thinking", SONNET_MEDIUM],
+    ["claude-sonnet", SONNET_MEDIUM],
+    ["claude-sonnet-thinking", SONNET_MEDIUM],
+    ["sonnet5-5", SONNET_MEDIUM],
+    ["sonnet-5-5", SONNET_MEDIUM],
     ["sonnet-4-6", "Claude Sonnet 4.6 (Thinking)"],
     ["claude-sonnet-4-6", "Claude Sonnet 4.6 (Thinking)"],
-    ["opus", "Claude Opus 4.6 (Thinking)"],
-    ["opus-thinking", "Claude Opus 4.6 (Thinking)"],
-    ["claude-opus", "Claude Opus 4.6 (Thinking)"],
-    ["claude-opus-thinking", "Claude Opus 4.6 (Thinking)"],
+    ["opus", OPUS_MEDIUM],
+    ["opus-thinking", OPUS_MEDIUM],
+    ["claude-opus", OPUS_MEDIUM],
+    ["claude-opus-thinking", OPUS_MEDIUM],
+    ["opus5-5", OPUS_MEDIUM],
+    ["opus-5-5", OPUS_MEDIUM],
     ["opus-4-6", "Claude Opus 4.6 (Thinking)"],
     ["claude-opus-4-6", "Claude Opus 4.6 (Thinking)"],
     ["gpt-oss", "GPT-OSS 120B (Medium)"],

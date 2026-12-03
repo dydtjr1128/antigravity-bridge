@@ -193,11 +193,10 @@ test("usage documents the process-level hard timeout", () => {
 });
 
 test("usage requires explicit opt-in for deep review", () => {
-  const text = readFileSync(BRIDGE_SCRIPT, "utf8");
-  const deepLine = text.split(/\r?\n/).find((line) => line.includes('"  --deep'));
+  const help = spawnSync(process.execPath, [BRIDGE_SCRIPT, "--help"], { encoding: "utf8", timeout: 10000 });
 
-  assert.doesNotMatch(deepLine ?? "", /high-risk\/deep review/i);
-  assert.match(deepLine ?? "", /only when explicitly requested/i);
+  assert.equal(help.status, 0, help.stderr);
+  assert.match(help.stdout, /^\s+--deep\s+Use gemini-4-neon-xhigh only when explicitly requested\.$/m);
 });
 
 test("repository declares Apache-2.0 licensing", () => {
@@ -261,14 +260,34 @@ test("setup skips smoke on version failure or deadline exhaustion", async () => 
 });
 
 
-test("Flash aliases use the current catalog while explicit legacy labels stay pinned", async () => {
+test("Antigravity selects current defaults and preserves explicit model pins", async () => {
   const bridge = await loadBridge();
-  assert.equal(bridge.normalizeModel(undefined, "review", false), "Gemini 3.8 Flash (Medium)");
-  assert.equal(bridge.normalizeModel(undefined, "adversarial-review", false), "Gemini 3.8 Flash (High)");
-  assert.equal(bridge.normalizeModel("flash", "review", false), "Gemini 3.8 Flash (Medium)");
-  assert.equal(bridge.normalizeModel("gemini-3.8-flash-high", "review", false), "Gemini 3.8 Flash (High)");
-  assert.equal(bridge.normalizeModel("gemini-3.5-flash-medium", "review", false), "Gemini 3.5 Flash (Medium)");
-  assert.equal(bridge.normalizeModel("opus", "review", false), "Claude Opus 4.6 (Thinking)");
+  for (const command of ["review", "rescue", "setup"]) {
+    assert.equal(bridge.normalizeModel(undefined, command, false), "gemini-4-hydrogen-medium");
+  }
+  assert.equal(bridge.normalizeModel(undefined, "adversarial-review", false), "gemini-4-hydrogen-high");
+  assert.equal(bridge.normalizeModel(undefined, "review", true), "gemini-4-neon-xhigh");
+  for (const [alias, expected] of [
+    ["flash", "gemini-4-hydrogen-medium"],
+    ["flash-high", "gemini-4-hydrogen-high"],
+    ["pro", "gemini-4-carbon-high"],
+    ["pro-low", "gemini-4-carbon-low"],
+    ["hydrogen-xhigh", "gemini-4-hydrogen-xhigh"],
+    ["neon-xhigh", "gemini-4-neon-xhigh"],
+    ["carbon", "gemini-4-carbon-medium"],
+    ["sonnet", "claude-sonnet-5-5-medium"],
+    ["opus", "claude-opus-5-5-medium"],
+    ["opus5.5", "claude-opus-5-5-medium"],
+    ["gemini-3.5-flash-medium", "Gemini 3.5 Flash (Medium)"],
+    ["gemini-3.8-flash-high", "Gemini 3.8 Flash (High)"],
+    ["gemini-3.1-pro-low", "Gemini 3.1 Pro (Low)"],
+    ["claude-opus-4-6", "Claude Opus 4.6 (Thinking)"],
+    ["claude-opus-5-5", "claude-opus-5-5"],
+    ["claude-sonnet-5-5-high", "claude-sonnet-5-5-high"],
+    ["custom-model", "custom-model"],
+  ]) {
+    assert.equal(bridge.normalizeModel(alias, "review", false), expected, alias);
+  }
 });
 
 test("CLI dry-run validates timeout and emits the selected model", () => {
@@ -276,7 +295,7 @@ test("CLI dry-run validates timeout and emits the selected model", () => {
   const valid = invoke("review", "--dry-run", "--json", "--print-timeout", "30s");
   assert.equal(valid.status, 0, valid.stderr);
   assert.equal(JSON.parse(valid.stdout).timeout, "30s");
-  assert.equal(JSON.parse(valid.stdout).model, "Gemini 3.8 Flash (Medium)");
+  assert.equal(JSON.parse(valid.stdout).model, "gemini-4-hydrogen-medium");
   const invalid = invoke("review", "--dry-run", "--print-timeout", "nonsense");
   assert.equal(invalid.status, 1);
   assert.match(invalid.stderr, /Invalid timeout/);

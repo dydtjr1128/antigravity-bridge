@@ -24,10 +24,10 @@ Use static file and line inspection only by default. `setup` remains available a
 
 ## Model Selection
 
-- Use `Gemini 3.8 Flash (Medium)` by default for ordinary reviews.
-- Use `Gemini 3.8 Flash (High)` only when the user explicitly requests that model.
-- Use `Gemini 3.1 Pro (High)` with `--deep` only with explicit user intent for a deeper review.
-- Use `Claude Opus 4.6 (Thinking)` or any additional provider only with explicit user intent.
+- Use `gemini-4-hydrogen-medium` by default for ordinary reviews.
+- Use `gemini-4-hydrogen-high` only when the user explicitly requests that model.
+- Use `--deep` for `gemini-4-neon-xhigh` only when the user explicitly requests a deeper review. Neon requires an eligible Antigravity plan.
+- Use Claude Sonnet 5.5 or Opus 5.5 Thinking in Antigravity, or any additional provider, only with explicit user intent.
 
 ## Review Prompt
 
@@ -62,8 +62,8 @@ node .\scripts\antigravity-bridge.mjs review --scope "all current uncommitted ch
 
 Useful options:
 
-- `--model "Gemini 3.8 Flash (Medium)"` for the default ordinary review model.
-- `--deep` to prefer `Gemini 3.1 Pro (High)` only when the user explicitly requests a deeper review.
+- `--model gemini-4-hydrogen-medium` for the default ordinary review model.
+- `--deep` for `gemini-4-neon-xhigh` only when the user explicitly requests a deeper review.
 - `--scope "<scope>"` to preserve the user's exact target.
 - `--dry-run` to inspect the generated prompt without calling `agy`.
 

@@ -125,40 +125,23 @@ Setup uses one one-minute deadline across version and smoke probes; `--print-tim
 
 ## Model Selection
 
-Antigravity Bridge normalizes common shorthand before calling `agy`:
+| Antigravity Bridge command | Model |
+| --- | --- |
+| `review`, `rescue`, `setup` | Gemini 4 Hydrogen Medium (`gemini-4-hydrogen-medium`) |
+| `adversarial-review` | Gemini 4 Hydrogen High (`gemini-4-hydrogen-high`) |
+| Explicit `--deep` | Gemini 4 Neon XHigh (`gemini-4-neon-xhigh`) |
 
-- `flash`, `flash-medium`, or `gemini-3-8-flash-medium` -> `Gemini 3.8 Flash (Medium)`
-- `flash-high` or `gemini-3-8-flash-high` -> `Gemini 3.8 Flash (High)`
-- `pro`, `pro-high`, or `gemini-3-1-pro-high` -> `Gemini 3.1 Pro (High)`
-- `sonnet`, `sonnet-4-6`, or `claude-sonnet-4-6` -> `Claude Sonnet 4.6 (Thinking)`
-- `opus`, `opus-4-6`, or `claude-opus-4-6` -> `Claude Opus 4.6 (Thinking)`
-- `gpt-oss` or `gpt-oss-120b` -> `GPT-OSS 120B (Medium)`
+Hydrogen is available on all plans. Carbon and Neon require an eligible plan. For an account without Neon, `--model hydrogen-xhigh` explicitly selects Hydrogen at Extra High effort. See [Google's Antigravity model catalog](https://antigravity.google/docs/models) and the [Antigravity CLI reference for headless mode](https://antigravity.google/docs/cli/headless/).
 
-Known Antigravity model labels include:
+`--model` accepts Antigravity model identifiers and bridge aliases. The `hydrogen`, `neon`, and `carbon` aliases select Medium effort and accept suffixes such as `-high`. The legacy `flash` and `pro` shortcuts now select Hydrogen Medium and Carbon High, respectively. `sonnet` and `opus` select Claude 5.5 at Medium effort. Older versioned aliases still resolve to their original models. `agy models` lists the models available to the signed-in account. See [Claude model identifiers in Antigravity](https://antigravity.google/docs/enterprise).
 
-- `Gemini 3.8 Flash (Medium)` default for ordinary reviews.
-- `Gemini 3.8 Flash (High)` for stronger routine challenge reviews.
-- `Gemini 3.8 Flash (Low)` for cheap smoke checks.
-- `Gemini 3.1 Pro (Low)` for moderate deeper checks.
-- `Gemini 3.1 Pro (High)` for high-risk or deep reviews.
-- `Claude Sonnet 4.6 (Thinking)` for cross-vendor thinking passes.
-- `Claude Opus 4.6 (Thinking)` for expensive final tie-breaker reviews.
-- `GPT-OSS 120B (Medium)` for an open-weight style second opinion.
+Select Claude models or any additional provider only when the user explicitly requests them.
 
-Default policy:
-
-- Use `Gemini 3.8 Flash (Medium)` for ordinary reviews and rescue planning.
-- Use `Gemini 3.8 Flash (High)` for default adversarial review.
-- Use `Gemini 3.1 Pro (High)` with `--deep` only with explicit user intent for a deeper pass.
-- Use Claude Opus or any additional provider only with explicit user intent.
-
-When the user explicitly requests model executable validation, smoke-test a label with:
+When the user explicitly requests model executable validation, smoke-test the selected model with the setup command.
 
 ```powershell
-node .\scripts\antigravity-bridge.mjs setup --model "Gemini 3.8 Flash (Medium)" --json
+node .\scripts\antigravity-bridge.mjs setup --model gemini-4-hydrogen-medium --json
 ```
-
-The Flash defaults match the `agy models` catalog rechecked on 2026-10-12. Explicit `gemini-3-5-flash-*` aliases retain their previous labels; availability depends on the provider. Claude labels remain at the versions listed by Antigravity and are independent of Claude Bridge model IDs.
 
 ## Safety Rules
 

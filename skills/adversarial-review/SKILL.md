@@ -24,9 +24,9 @@ Use static file and line inspection only by default. `setup` remains available a
 
 ## Model Selection
 
-- Use `Gemini 3.8 Flash (High)` for routine adversarial review.
-- Use `Gemini 3.1 Pro (High)` with `--deep` only with explicit user intent for a deeper review.
-- Use `Claude Opus 4.6 (Thinking)`, `GPT-OSS 120B (Medium)`, or any additional provider only with explicit user intent.
+- Use `gemini-4-hydrogen-high` for routine adversarial review.
+- Use `--deep` for `gemini-4-neon-xhigh` only when the user explicitly requests a deeper review. Neon requires an eligible Antigravity plan.
+- Use Claude Sonnet 5.5 or Opus 5.5 Thinking in Antigravity, or any additional provider, only with explicit user intent.
 
 ## Adversarial Prompt
 
@@ -59,7 +59,7 @@ Then give a short structural verdict: solid parts, fragile parts, and top 3 impr
 node .\scripts\antigravity-bridge.mjs adversarial-review --scope "all current uncommitted changes, including staged, unstaged, and untracked files"
 ```
 
-Use `--deep` or `--model "Gemini 3.1 Pro (High)"` only when the user explicitly requests a deeper pass.
+Use `--deep` or `--model gemini-4-neon-xhigh` only when the user explicitly requests a deeper pass.
 
 The helper stores prompt, stdout, stderr, Antigravity log, metadata, and markdown result under `.codex/antigravity-bridge/`.
 

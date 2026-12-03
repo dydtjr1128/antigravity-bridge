@@ -24,9 +24,9 @@ Use static file and line inspection only by default. `setup` remains available a
 
 ## Mode Selection
 
-- Use `Gemini 3.8 Flash (Medium)` by default for investigation, debugging, log interpretation, and fix planning.
-- Use `Gemini 3.1 Pro (High)` with `--deep` only with explicit user intent for a deeper investigation.
-- Use Claude, GPT-OSS, or any additional provider only with explicit user intent.
+- Use `gemini-4-hydrogen-medium` by default for investigation, debugging, log interpretation, and fix planning.
+- Use `--deep` for `gemini-4-neon-xhigh` only when the user explicitly requests a deeper investigation. Neon requires an eligible Antigravity plan.
+- Use Claude Sonnet 5.5 or Opus 5.5 Thinking in Antigravity, or any additional provider, only with explicit user intent.
 - If the user only asks for rescue/investigation, ask Antigravity for findings and a plan, not edits.
 - If the user explicitly asks Antigravity to fix, constrain the scope and verify the resulting patch yourself before reporting completion.
 
@@ -56,6 +56,6 @@ If proposing a fix, include files and line references.
 node .\scripts\antigravity-bridge.mjs rescue --scope "<user request and relevant context>"
 ```
 
-Use `--deep` or `--model "Gemini 3.1 Pro (High)"` only when the user explicitly requests a deeper investigation.
+Use `--deep` or `--model gemini-4-neon-xhigh` only when the user explicitly requests a deeper investigation.
 
 Treat Antigravity output as advisory. Preserve observed facts, inferences, open questions, and next steps. Verify code claims and proposed fixes with static file and line inspection unless the user explicitly requests execution. If Antigravity was not successfully invoked, report the failure; do not retry, add another reviewer or provider, invent a substitute answer, or make fixes without explicit user intent.
