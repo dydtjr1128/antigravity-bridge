@@ -27,12 +27,12 @@ const DEFAULT_MODELS = {
   rescue: `${GEMINI.helium}-medium`,
   deep: `${GEMINI.neon}-xhigh`
 };
-const REVIEW_TIMEOUT = "15m0s";
-const DEEP_TIMEOUT = "45m0s";
+const REVIEW_TIMEOUT = "25m0s";
+const EXTENDED_TIMEOUT = "45m0s";
 const SETUP_TIMEOUT = "1m0s";
 
-export function defaultTimeoutForModel(model) {
-  return model === DEFAULT_MODELS.deep ? DEEP_TIMEOUT : REVIEW_TIMEOUT;
+export function defaultReviewTimeout(command, deep = false) {
+  return deep || command === "adversarial-review" ? EXTENDED_TIMEOUT : REVIEW_TIMEOUT;
 }
 
 function usage() {
@@ -46,7 +46,7 @@ function usage() {
     "Options:",
     "  --cwd <path>            Run from this repository path.",
     "  --output-dir <path>     Store agy stdout, stderr, log, prompt, and markdown output here.",
-    `  --print-timeout <time>  Override the agy print and process-level hard timeout. Defaults to ${REVIEW_TIMEOUT} for reviews and rescue, ${DEEP_TIMEOUT} for Neon XHigh, and ${SETUP_TIMEOUT} for setup.`,
+    `  --print-timeout <time>  Override the agy print and process-level hard timeout. Maximum wait: ${REVIEW_TIMEOUT} for review and rescue, ${EXTENDED_TIMEOUT} for adversarial-review or --deep, ${SETUP_TIMEOUT} for setup.`,
     "  --sandbox               Pass agy --sandbox.",
     "  --dry-run               Print the generated prompt without calling agy.",
     "  --json                  Print machine-readable wrapper output.",
@@ -332,7 +332,7 @@ function handleAgyCommand(command, options, positionals) {
   const userFocus = positionals.join(" ").trim() || "No extra focus provided.";
   const language = options.language ?? "Korean unless the user requested another language";
   const model = normalizeModel(options.model, command, Boolean(options.deep));
-  const timeout = String(options["print-timeout"] ?? defaultTimeoutForModel(model)).trim();
+  const timeout = String(options["print-timeout"] ?? defaultReviewTimeout(command, options.deep)).trim();
   parseDuration(timeout);
   const outputDir = path.resolve(
     cwd,

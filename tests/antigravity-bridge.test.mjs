@@ -181,8 +181,8 @@ test("skills limit preflight and verification to explicit, static actions", () =
 
   const readme = readFileSync(path.join(ROOT_DIR, "README.md"), "utf8");
   assert.match(readme, /--print-timeout <duration>/);
-  assert.match(readme, /\b15m0s\b/);
-  assert.match(readme, /Neon XHigh.*\b45m0s\b/);
+  assert.match(readme, /\b25m0s\b/);
+  assert.match(readme, /\b45m0s\b.*adversarial-review/);
   assert.doesNotMatch(readme, /\b5m0s\b/);
   assert.match(readme, /explicit user intent/i);
 });
@@ -365,12 +365,14 @@ test("Antigravity setup keeps its one-minute deadline even with --deep", async (
 });
 
 test("Antigravity explicit timeouts replace the default in every mode prompt", () => {
-  for (const command of ["review", "adversarial-review", "rescue"]) {
+  for (const [command, standard] of [
+    ["review", "25m0s"], ["adversarial-review", "45m0s"], ["rescue", "25m0s"],
+  ]) {
     for (const [flags, expected] of [
-      [[], "15m0s"],
+      [[], standard],
       [["--deep"], "45m0s"],
-      [["--model", "gemini-4-neon-xhigh"], "45m0s"],
-      [["--model", "helium-xhigh"], "15m0s"],
+      [["--model", "gemini-4-neon-xhigh"], standard],
+      [["--model", "helium-xhigh"], standard],
       [["--print-timeout", "30m0s"], "30m0s"],
       [["--deep", "--print-timeout", "30s"], "30s"],
     ]) {

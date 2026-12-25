@@ -61,6 +61,6 @@ node .\scripts\antigravity-bridge.mjs rescue --scope "<user request and relevant
 
 Use `--deep` or `--model gemini-4-neon-xhigh` only when the user explicitly requests a deeper investigation.
 
-The default hard limit is `15m0s` for review, adversarial review and rescue. Neon XHigh gets `45m0s` with `--deep` or an explicit model selection. Use `--print-timeout <duration>` only for a user-requested override. It replaces the limit in both the process and provider prompt.
+The maximum wait is `25m0s` for `review` and `rescue`, or `45m0s` for `adversarial-review` and any run with `--deep`. Use `--print-timeout <duration>` for an explicit override. Model selection alone keeps the limit for the selected command.
 
 Treat Antigravity output as advisory. Preserve observed facts, inferences, open questions, and next steps. Verify code claims and proposed fixes with static file and line inspection unless the user explicitly requests execution. If Antigravity was not successfully invoked, report the failure; do not retry, add another reviewer or provider, invent a substitute answer, or make fixes without explicit user intent.

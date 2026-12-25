@@ -119,7 +119,7 @@ node .\scripts\antigravity-bridge.mjs rescue --scope "the failing parser test"
 
 The helper normalizes model names, stores prompts/logs/results, and keeps reviewer prompts consistent.
 
-Review, adversarial review and rescue default to `15m0s`. Neon XHigh gets `45m0s` whether selected with `--deep` or by model name. Use `--print-timeout <duration>` to override the deadline in the agy command, the process hard limit and the provider prompt. For example, `review --print-timeout 30m0s` allows thirty minutes for one attempt. A timed-out run fails without a retry, preserves any partial stdout, and records `timeout` and `timedOut` in its metadata.
+The maximum wait is `25m0s` for `review` and `rescue`, or `45m0s` for `adversarial-review` and any run with `--deep`. The helper returns as soon as agy finishes. Choosing a model with `--model` keeps the time limit for the selected command. Use `--print-timeout <duration>` to override the deadline in the agy command, the process hard limit and the provider prompt. For example, `review --print-timeout 30m0s` allows thirty minutes for one attempt. A timed-out run fails without a retry, preserves any partial stdout, and records `timeout` and `timedOut` in its metadata.
 
 Setup uses one one-minute deadline across version and smoke probes; `--print-timeout` overrides it. A failed version probe or exhausted budget skips smoke. Unknown options, unsupported setup options, and conflicting `--deep` / `--model` are rejected before execution.
 
