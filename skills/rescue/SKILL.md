@@ -24,9 +24,12 @@ Use static file and line inspection only by default. `setup` remains available a
 
 ## Mode Selection
 
-- Use `gemini-4-hydrogen-medium` by default for investigation, debugging, log interpretation, and fix planning.
+- Use `gemini-helium-medium` by default for investigation, debugging, log interpretation, and fix planning.
 - Use `--deep` for `gemini-4-neon-xhigh` only when the user explicitly requests a deeper investigation. Neon requires an eligible Antigravity plan.
-- Use Claude Sonnet 5.5 or Opus 5.5 Thinking in Antigravity, or any additional provider, only with explicit user intent.
+- Use Claude or an additional provider only with explicit user intent. In Antigravity, `sonnet` and `opus` select Claude 5.5 at Medium effort.
+
+Honor an explicit model and effort with `--model`. For example, `"Gemini Neon (High)"` and `neon-high` request the same model. Claude 5.5 shortcuts accept `-low`, `-medium` and `-high`. Use Orchestrator only when the user explicitly requests the planner and executor workflow.
+
 - If the user only asks for rescue/investigation, ask Antigravity for findings and a plan, not edits.
 - If the user explicitly asks Antigravity to fix, constrain the scope and verify the resulting patch yourself before reporting completion.
 
@@ -57,5 +60,7 @@ node .\scripts\antigravity-bridge.mjs rescue --scope "<user request and relevant
 ```
 
 Use `--deep` or `--model gemini-4-neon-xhigh` only when the user explicitly requests a deeper investigation.
+
+The default hard limit is `15m0s` for review, adversarial review and rescue. Neon XHigh gets `45m0s` with `--deep` or an explicit model selection. Use `--print-timeout <duration>` only for a user-requested override. It replaces the limit in both the process and provider prompt.
 
 Treat Antigravity output as advisory. Preserve observed facts, inferences, open questions, and next steps. Verify code claims and proposed fixes with static file and line inspection unless the user explicitly requests execution. If Antigravity was not successfully invoked, report the failure; do not retry, add another reviewer or provider, invent a substitute answer, or make fixes without explicit user intent.

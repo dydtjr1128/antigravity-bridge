@@ -14,19 +14,26 @@ const BOOLEAN_OPTIONS = new Set(["json", "dry-run", "deep", "sandbox", "help"]);
 const VALUE_OPTIONS = new Set(["cwd", "output-dir", "print-timeout", "language", "scope", "model"]);
 const SETUP_OPTIONS = new Set(["cwd", "print-timeout", "model", "deep", "sandbox", "json", "help"]);
 export const DEFAULT_REVIEW_SCOPE = "all current uncommitted changes in this repository, including staged, unstaged, and untracked files";
-const HYDROGEN_MEDIUM = "gemini-4-hydrogen-medium";
-const HYDROGEN_HIGH = "gemini-4-hydrogen-high";
-const NEON_XHIGH = "gemini-4-neon-xhigh";
-const CARBON_HIGH = "gemini-4-carbon-high";
-const SONNET_MEDIUM = "claude-sonnet-5-5-medium";
-const OPUS_MEDIUM = "claude-opus-5-5-medium";
-const DEFAULT_MODELS = {
-  setup: HYDROGEN_MEDIUM,
-  review: HYDROGEN_MEDIUM,
-  "adversarial-review": HYDROGEN_HIGH,
-  rescue: HYDROGEN_MEDIUM,
-  deep: NEON_XHIGH
+const GEMINI = {
+  helium: "gemini-helium",
+  hydrogen: "gemini-4-hydrogen",
+  neon: "gemini-4-neon",
+  carbon: "gemini-4-carbon"
 };
+const DEFAULT_MODELS = {
+  setup: `${GEMINI.helium}-medium`,
+  review: `${GEMINI.helium}-medium`,
+  "adversarial-review": `${GEMINI.helium}-high`,
+  rescue: `${GEMINI.helium}-medium`,
+  deep: `${GEMINI.neon}-xhigh`
+};
+const REVIEW_TIMEOUT = "15m0s";
+const DEEP_TIMEOUT = "45m0s";
+const SETUP_TIMEOUT = "1m0s";
+
+export function defaultTimeoutForModel(model) {
+  return model === DEFAULT_MODELS.deep ? DEEP_TIMEOUT : REVIEW_TIMEOUT;
+}
 
 function usage() {
   console.log([
@@ -39,10 +46,12 @@ function usage() {
     "Options:",
     "  --cwd <path>            Run from this repository path.",
     "  --output-dir <path>     Store agy stdout, stderr, log, prompt, and markdown output here.",
-    "  --print-timeout <time>  Timeout for agy print and the process-level hard timeout. Default: 5m0s.",
+    `  --print-timeout <time>  Override the agy print and process-level hard timeout. Defaults to ${REVIEW_TIMEOUT} for reviews and rescue, ${DEEP_TIMEOUT} for Neon XHigh, and ${SETUP_TIMEOUT} for setup.`,
     "  --sandbox               Pass agy --sandbox.",
     "  --dry-run               Print the generated prompt without calling agy.",
     "  --json                  Print machine-readable wrapper output.",
+    `  --model <model>         Default to ${DEFAULT_MODELS.review}, or ${DEFAULT_MODELS["adversarial-review"]} for adversarial review.`,
+    "                          Use an ID from agy models or a shortcut such as helium-high or opus-low.",
     `  --deep                  Use ${DEFAULT_MODELS.deep} only when explicitly requested.`
   ].join("\n"));
 }
@@ -119,8 +128,25 @@ export function normalizeModel(model, command, deep) {
   if (!model) {
     return deep ? DEFAULT_MODELS.deep : DEFAULT_MODELS[command];
   }
-  const value = compact(model);
+  // Keep namespaced custom IDs and bare Claude provider IDs intact.
+  const input = String(model).trim();
+  if (/[:/]/.test(input) || /^claude-(sonnet|opus)-5-5$/i.test(input)) return model;
+  const value = compact(input);
+  const gemini = /^(?:gemini-)?(helium|hydrogen|neon|carbon|flash|pro)(?:-(low|medium|high|xhigh))?$/.exec(value);
+  if (gemini) {
+    const [, name, effort = name === "pro" ? "high" : "medium"] = gemini;
+    const family = { flash: "helium", pro: "carbon" }[name] ?? name;
+    if (family === "carbon" && effort === "xhigh") return model;
+    return `${GEMINI[family]}-${effort}`;
+  }
+  const claude = /^(?:claude-)?(sonnet|opus)(?:-?5-5)?(?:-(low|medium|high|thinking))?$/.exec(value);
+  if (claude) {
+    const [, family, effort = "medium"] = claude;
+    return `claude-${family}-5-5-${effort === "thinking" ? "medium" : effort}`;
+  }
   const aliases = new Map([
+    ["orchestrator-neon", "gemini-pro-orchestrator-neon"],
+    ["orchestrator-carbon", "gemini-pro-orchestrator"],
     ["gemini-3-5-flash-medium", "Gemini 3.5 Flash (Medium)"],
     ["gemini-3-5-flash-high", "Gemini 3.5 Flash (High)"],
     ["gemini-3-5-flash-low", "Gemini 3.5 Flash (Low)"],
@@ -129,48 +155,8 @@ export function normalizeModel(model, command, deep) {
     ["gemini-3-8-flash-low", "Gemini 3.8 Flash (Low)"],
     ["gemini-3-1-pro-high", "Gemini 3.1 Pro (High)"],
     ["gemini-3-1-pro-low", "Gemini 3.1 Pro (Low)"],
-    ["flash", HYDROGEN_MEDIUM],
-    ["flash-medium", HYDROGEN_MEDIUM],
-    ["gemini-flash", HYDROGEN_MEDIUM],
-    ["gemini-flash-medium", HYDROGEN_MEDIUM],
-    ["flash-high", HYDROGEN_HIGH],
-    ["gemini-flash-high", HYDROGEN_HIGH],
-    ["flash-low", "gemini-4-hydrogen-low"],
-    ["gemini-flash-low", "gemini-4-hydrogen-low"],
-    ["pro", CARBON_HIGH],
-    ["pro-high", CARBON_HIGH],
-    ["gemini-pro", CARBON_HIGH],
-    ["gemini-pro-high", CARBON_HIGH],
-    ["pro-low", "gemini-4-carbon-low"],
-    ["gemini-pro-low", "gemini-4-carbon-low"],
-    ["hydrogen", HYDROGEN_MEDIUM],
-    ["hydrogen-low", "gemini-4-hydrogen-low"],
-    ["hydrogen-medium", HYDROGEN_MEDIUM],
-    ["hydrogen-high", HYDROGEN_HIGH],
-    ["hydrogen-xhigh", "gemini-4-hydrogen-xhigh"],
-    ["neon", "gemini-4-neon-medium"],
-    ["neon-low", "gemini-4-neon-low"],
-    ["neon-medium", "gemini-4-neon-medium"],
-    ["neon-high", "gemini-4-neon-high"],
-    ["neon-xhigh", NEON_XHIGH],
-    ["carbon", "gemini-4-carbon-medium"],
-    ["carbon-low", "gemini-4-carbon-low"],
-    ["carbon-medium", "gemini-4-carbon-medium"],
-    ["carbon-high", CARBON_HIGH],
-    ["sonnet", SONNET_MEDIUM],
-    ["sonnet-thinking", SONNET_MEDIUM],
-    ["claude-sonnet", SONNET_MEDIUM],
-    ["claude-sonnet-thinking", SONNET_MEDIUM],
-    ["sonnet5-5", SONNET_MEDIUM],
-    ["sonnet-5-5", SONNET_MEDIUM],
     ["sonnet-4-6", "Claude Sonnet 4.6 (Thinking)"],
     ["claude-sonnet-4-6", "Claude Sonnet 4.6 (Thinking)"],
-    ["opus", OPUS_MEDIUM],
-    ["opus-thinking", OPUS_MEDIUM],
-    ["claude-opus", OPUS_MEDIUM],
-    ["claude-opus-thinking", OPUS_MEDIUM],
-    ["opus5-5", OPUS_MEDIUM],
-    ["opus-5-5", OPUS_MEDIUM],
     ["opus-4-6", "Claude Opus 4.6 (Thinking)"],
     ["claude-opus-4-6", "Claude Opus 4.6 (Thinking)"],
     ["gpt-oss", "GPT-OSS 120B (Medium)"],
@@ -309,7 +295,7 @@ function runAgyPrompt({ command, cwd, prompt, model, outputDir, timeout, sandbox
 
 export function runSetupCheck(options = {}, dependencies = {}) {
   const cwd = path.resolve(options.cwd ?? process.cwd());
-  const timeout = String(options["print-timeout"] ?? "1m0s").trim();
+  const timeout = String(options["print-timeout"] ?? SETUP_TIMEOUT).trim();
   const timeoutMs = parseDuration(timeout);
   const model = normalizeModel(options.model, "setup", Boolean(options.deep));
   const now = dependencies.now ?? Date.now;
@@ -346,7 +332,7 @@ function handleAgyCommand(command, options, positionals) {
   const userFocus = positionals.join(" ").trim() || "No extra focus provided.";
   const language = options.language ?? "Korean unless the user requested another language";
   const model = normalizeModel(options.model, command, Boolean(options.deep));
-  const timeout = String(options["print-timeout"] ?? "5m0s").trim();
+  const timeout = String(options["print-timeout"] ?? defaultTimeoutForModel(model)).trim();
   parseDuration(timeout);
   const outputDir = path.resolve(
     cwd,

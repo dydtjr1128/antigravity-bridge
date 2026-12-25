@@ -119,7 +119,7 @@ node .\scripts\antigravity-bridge.mjs rescue --scope "the failing parser test"
 
 The helper normalizes model names, stores prompts/logs/results, and keeps reviewer prompts consistent.
 
-Use `--print-timeout <duration>` to set both the timeout passed to `agy --print-timeout` and the process-level hard timeout. The default for review-oriented commands is `5m0s`. An explicit duration replaces the default in both the hard process limit and the rendered provider prompt; for example, `review --print-timeout 15m0s` allows fifteen minutes for one attempt. A timed-out run fails without a retry, preserves any partial stdout, and records `timeout` and `timedOut` in its metadata.
+Review, adversarial review and rescue default to `15m0s`. Neon XHigh gets `45m0s` whether selected with `--deep` or by model name. Use `--print-timeout <duration>` to override the deadline in the agy command, the process hard limit and the provider prompt. For example, `review --print-timeout 30m0s` allows thirty minutes for one attempt. A timed-out run fails without a retry, preserves any partial stdout, and records `timeout` and `timedOut` in its metadata.
 
 Setup uses one one-minute deadline across version and smoke probes; `--print-timeout` overrides it. A failed version probe or exhausted budget skips smoke. Unknown options, unsupported setup options, and conflicting `--deep` / `--model` are rejected before execution.
 
@@ -127,20 +127,29 @@ Setup uses one one-minute deadline across version and smoke probes; `--print-tim
 
 | Antigravity Bridge command | Model |
 | --- | --- |
-| `review`, `rescue`, `setup` | Gemini 4 Hydrogen Medium (`gemini-4-hydrogen-medium`) |
-| `adversarial-review` | Gemini 4 Hydrogen High (`gemini-4-hydrogen-high`) |
-| Explicit `--deep` | Gemini 4 Neon XHigh (`gemini-4-neon-xhigh`) |
+| `review`, `rescue`, `setup` | Gemini Helium Medium (`gemini-helium-medium`) |
+| `adversarial-review` | Gemini Helium High (`gemini-helium-high`) |
+| Explicit `--deep` | Gemini Neon XHigh (`gemini-4-neon-xhigh`) |
 
-Hydrogen is available on all plans. Carbon and Neon require an eligible plan. For an account without Neon, `--model hydrogen-xhigh` explicitly selects Hydrogen at Extra High effort. See [Google's Antigravity model catalog](https://antigravity.google/docs/models) and the [Antigravity CLI reference for headless mode](https://antigravity.google/docs/cli/headless/).
+Helium is available on all plans. Neon and Carbon require an eligible plan. If Neon is unavailable, you can explicitly choose `--model helium-xhigh`. The bridge never switches models automatically. Check `agy models` for your account or see [Google's model catalog](https://antigravity.google/docs/models/) and [headless CLI model IDs](https://antigravity.google/docs/cli/headless/).
 
-`--model` accepts Antigravity model identifiers and bridge aliases. The `hydrogen`, `neon`, and `carbon` aliases select Medium effort and accept suffixes such as `-high`. The legacy `flash` and `pro` shortcuts now select Hydrogen Medium and Carbon High, respectively. `sonnet` and `opus` select Claude 5.5 at Medium effort. Older versioned aliases still resolve to their original models. `agy models` lists the models available to the signed-in account. See [Claude model identifiers in Antigravity](https://antigravity.google/docs/enterprise).
+Use `--model` with an ID from `agy models`, a quoted display name or a shortcut. For example, `"Gemini Neon (High)"` and `neon-high` both select `gemini-4-neon-high`. Use Orchestrator only when the user explicitly requests that planner and executor workflow.
+
+| Antigravity shortcut | Model | Default effort | Available suffixes |
+| --- | --- | --- | --- |
+| `helium`, `flash` | Gemini Helium | Medium | `-low`, `-medium`, `-high`, `-xhigh` |
+| `hydrogen`, `neon` | Gemini Hydrogen, Gemini Neon respectively | Medium | `-low`, `-medium`, `-high`, `-xhigh` |
+| `carbon`, `pro` | Gemini Carbon | Medium for `carbon`, High for `pro` | `-low`, `-medium`, `-high` |
+| `sonnet`, `opus` | Claude Sonnet 5.5, Claude Opus 5.5 respectively | Medium | `-low`, `-medium`, `-high` |
+
+Explicit versioned Flash aliases retain their original models. To inspect the requested model and timeout locally, add `--dry-run --json` to a review or rescue command. This does not check account access.
 
 Select Claude models or any additional provider only when the user explicitly requests them.
 
 When the user explicitly requests model executable validation, smoke-test the selected model with the setup command.
 
 ```powershell
-node .\scripts\antigravity-bridge.mjs setup --model gemini-4-hydrogen-medium --json
+node .\scripts\antigravity-bridge.mjs setup --model gemini-helium-medium --json
 ```
 
 ## Safety Rules

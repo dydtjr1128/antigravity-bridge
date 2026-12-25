@@ -181,7 +181,9 @@ test("skills limit preflight and verification to explicit, static actions", () =
 
   const readme = readFileSync(path.join(ROOT_DIR, "README.md"), "utf8");
   assert.match(readme, /--print-timeout <duration>/);
-  assert.match(readme, /5m0s/);
+  assert.match(readme, /\b15m0s\b/);
+  assert.match(readme, /Neon XHigh.*\b45m0s\b/);
+  assert.doesNotMatch(readme, /\b5m0s\b/);
   assert.match(readme, /explicit user intent/i);
 });
 
@@ -232,6 +234,7 @@ test("setup shares its deadline between version and smoke", async () => {
       return { status: 0, stdout: "version", stderr: "" };
     },
     runPrompt: (options) => {
+      assert.equal(options.model, "gemini-helium-medium");
       assert.equal(options.timeout, "70ms");
       time += 20;
       return { success: true };
@@ -260,17 +263,50 @@ test("setup skips smoke on version failure or deadline exhaustion", async () => 
 });
 
 
+test("Antigravity resolves CLI display names and keeps each model's effort", async () => {
+  const bridge = await loadBridge();
+  for (const [name, id, levels] of [
+    ["Gemini Helium", "gemini-helium", ["Low", "Medium", "High", "XHigh"]],
+    ["Gemini Hydrogen", "gemini-4-hydrogen", ["Low", "Medium", "High", "XHigh"]],
+    ["Gemini Neon", "gemini-4-neon", ["Low", "Medium", "High", "XHigh"]],
+    ["Gemini Carbon", "gemini-4-carbon", ["Low", "Medium", "High"]],
+    ["Claude Sonnet 5.5", "claude-sonnet-5-5", ["Low", "Medium", "High"]],
+    ["Claude Opus 5.5", "claude-opus-5-5", ["Low", "Medium", "High"]],
+  ]) {
+    for (const level of levels) {
+      const expected = `${id}-${level.toLowerCase()}`;
+      for (const input of [expected, `${name} (${level})`]) {
+        assert.equal(bridge.normalizeModel(input, "review", false), expected, input);
+      }
+    }
+  }
+  assert.equal(bridge.normalizeModel("Orchestrator (Carbon)"), "gemini-pro-orchestrator");
+  assert.equal(bridge.normalizeModel("Orchestrator (Neon)"), "gemini-pro-orchestrator-neon");
+});
+
 test("Antigravity selects current defaults and preserves explicit model pins", async () => {
   const bridge = await loadBridge();
   for (const command of ["review", "rescue", "setup"]) {
-    assert.equal(bridge.normalizeModel(undefined, command, false), "gemini-4-hydrogen-medium");
+    assert.equal(bridge.normalizeModel(undefined, command, false), "gemini-helium-medium");
   }
-  assert.equal(bridge.normalizeModel(undefined, "adversarial-review", false), "gemini-4-hydrogen-high");
+  assert.equal(bridge.normalizeModel(undefined, "adversarial-review", false), "gemini-helium-high");
   assert.equal(bridge.normalizeModel(undefined, "review", true), "gemini-4-neon-xhigh");
   for (const [alias, expected] of [
-    ["flash", "gemini-4-hydrogen-medium"],
-    ["flash-high", "gemini-4-hydrogen-high"],
+    ["helium", "gemini-helium-medium"],
+    ["helium-low", "gemini-helium-low"],
+    ["helium-medium", "gemini-helium-medium"],
+    ["helium-high", "gemini-helium-high"],
+    ["helium-xhigh", "gemini-helium-xhigh"],
+    ["Gemini Helium (XHigh)", "gemini-helium-xhigh"],
+    ["helium-custom", "helium-custom"],
+    ["hydrogen", "gemini-4-hydrogen-medium"],
+    ["hydrogen-high", "gemini-4-hydrogen-high"],
+    ["gemini-4-hydrogen-medium", "gemini-4-hydrogen-medium"],
+    ["gemini-flash-low", "gemini-helium-low"],
+    ["flash", "gemini-helium-medium"],
+    ["flash-high", "gemini-helium-high"],
     ["pro", "gemini-4-carbon-high"],
+    ["pro-medium", "gemini-4-carbon-medium"],
     ["pro-low", "gemini-4-carbon-low"],
     ["hydrogen-xhigh", "gemini-4-hydrogen-xhigh"],
     ["neon-xhigh", "gemini-4-neon-xhigh"],
@@ -278,6 +314,16 @@ test("Antigravity selects current defaults and preserves explicit model pins", a
     ["sonnet", "claude-sonnet-5-5-medium"],
     ["opus", "claude-opus-5-5-medium"],
     ["opus5.5", "claude-opus-5-5-medium"],
+    ["Claude Opus 5.5", "claude-opus-5-5-medium"],
+    ["Claude Sonnet 5.5 (Thinking)", "claude-sonnet-5-5-medium"],
+    ["claude/opus-5-5-high", "claude/opus-5-5-high"],
+    ["gemini:neon-high", "gemini:neon-high"],
+    ["opus-high", "claude-opus-5-5-high"],
+    ["sonnet5.5-low", "claude-sonnet-5-5-low"],
+    ["sonnet-high", "claude-sonnet-5-5-high"],
+    ["sonnet5.6-high", "sonnet5.6-high"],
+    ["opus-xhigh", "opus-xhigh"],
+    ["carbon-xhigh", "carbon-xhigh"],
     ["gemini-3.5-flash-medium", "Gemini 3.5 Flash (Medium)"],
     ["gemini-3.8-flash-high", "Gemini 3.8 Flash (High)"],
     ["gemini-3.1-pro-low", "Gemini 3.1 Pro (Low)"],
@@ -295,7 +341,7 @@ test("CLI dry-run validates timeout and emits the selected model", () => {
   const valid = invoke("review", "--dry-run", "--json", "--print-timeout", "30s");
   assert.equal(valid.status, 0, valid.stderr);
   assert.equal(JSON.parse(valid.stdout).timeout, "30s");
-  assert.equal(JSON.parse(valid.stdout).model, "gemini-4-hydrogen-medium");
+  assert.equal(JSON.parse(valid.stdout).model, "gemini-helium-medium");
   const invalid = invoke("review", "--dry-run", "--print-timeout", "nonsense");
   assert.equal(invalid.status, 1);
   assert.match(invalid.stderr, /Invalid timeout/);
@@ -305,16 +351,35 @@ test("CLI dry-run validates timeout and emits the selected model", () => {
 });
 
 
+test("Antigravity setup keeps its one-minute deadline even with --deep", async () => {
+  const bridge = await loadBridge();
+  const result = bridge.runSetupCheck({ deep: true }, {
+    now: () => 0,
+    run: (_command, _args, options) => {
+      assert.equal(options.timeoutMs, 60_000);
+      return { status: 1 };
+    },
+  });
+  assert.equal(result.timeout, "1m0s");
+  assert.equal(result.smoke.skipped, true);
+});
+
 test("Antigravity explicit timeouts replace the default in every mode prompt", () => {
   for (const command of ["review", "adversarial-review", "rescue"]) {
-    for (const timeout of [undefined, "30s", "15m0s"]) {
-      const args = [BRIDGE_SCRIPT, command, "--dry-run", "--json"];
-      if (timeout) args.push("--print-timeout", timeout);
+    for (const [flags, expected] of [
+      [[], "15m0s"],
+      [["--deep"], "45m0s"],
+      [["--model", "gemini-4-neon-xhigh"], "45m0s"],
+      [["--model", "helium-xhigh"], "15m0s"],
+      [["--print-timeout", "30m0s"], "30m0s"],
+      [["--deep", "--print-timeout", "30s"], "30s"],
+    ]) {
+      const args = [BRIDGE_SCRIPT, command, "--dry-run", "--json", ...flags];
       const result = spawnSync(process.execPath, args, { encoding: "utf8", timeout: 10000 });
       assert.equal(result.status, 0, result.stderr);
       const payload = JSON.parse(result.stdout);
-      assert.equal(payload.timeout, timeout ?? "5m0s");
-      assert.ok(payload.prompt.includes(`selected hard timeout (${timeout ?? "5m0s"})`));
+      assert.equal(payload.timeout, expected);
+      assert.ok(payload.prompt.includes(`selected hard timeout (${expected})`));
       assert.doesNotMatch(payload.prompt, /\{\{TIMEOUT\}\}|within five minutes/);
     }
   }

@@ -24,9 +24,11 @@ Use static file and line inspection only by default. `setup` remains available a
 
 ## Model Selection
 
-- Use `gemini-4-hydrogen-high` for routine adversarial review.
+- Use `gemini-helium-high` for routine adversarial review.
 - Use `--deep` for `gemini-4-neon-xhigh` only when the user explicitly requests a deeper review. Neon requires an eligible Antigravity plan.
-- Use Claude Sonnet 5.5 or Opus 5.5 Thinking in Antigravity, or any additional provider, only with explicit user intent.
+- Use Claude or an additional provider only with explicit user intent. In Antigravity, `sonnet` and `opus` select Claude 5.5 at Medium effort.
+
+Honor an explicit model and effort with `--model`. For example, `"Gemini Neon (High)"` and `neon-high` request the same model. Claude 5.5 shortcuts accept `-low`, `-medium` and `-high`. Use Orchestrator only when the user explicitly requests the planner and executor workflow.
 
 ## Adversarial Prompt
 
@@ -60,6 +62,8 @@ node .\scripts\antigravity-bridge.mjs adversarial-review --scope "all current un
 ```
 
 Use `--deep` or `--model gemini-4-neon-xhigh` only when the user explicitly requests a deeper pass.
+
+The default hard limit is `15m0s` for review, adversarial review and rescue. Neon XHigh gets `45m0s` with `--deep` or an explicit model selection. Use `--print-timeout <duration>` only for a user-requested override. It replaces the limit in both the process and provider prompt.
 
 The helper stores prompt, stdout, stderr, Antigravity log, metadata, and markdown result under `.codex/antigravity-bridge/`.
 
